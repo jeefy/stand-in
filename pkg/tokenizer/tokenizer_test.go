@@ -110,10 +110,40 @@ func TestChecksumRules(t *testing.T) {
 			t.Errorf("%q: replaced=%d err=%v", s, res.Replaced, err)
 		}
 	}
-	for _, s := range []string{"4111 1111 1111 1112", "1731340800001", "DE88 3704 0044 0532 0130 00", "a4111111111111111"} {
+	for _, s := range []string{
+		"4111 1111 1111 1112",
+		"1731340800001",
+		"DE88 3704 0044 0532 0130 00",
+		"a4111111111111111",
+		"Dec  6 01:20 2026-12-06-daemon.log",
+		"3-1-Sep-2026-12-05-03-45-PM",
+		"v0.3.1-0.20240717180614-5f936abd7ae8",
+		"thanos-compact-0 47.4111111111111111",
+		"231 418 456 485 573",
+	} {
 		res, err := tok.TokenizeText("pay " + s + " now")
 		if err != nil || res.Replaced != 0 {
 			t.Errorf("%q: replaced=%d err=%v", s, res.Replaced, err)
+		}
+	}
+	// Real card formats across networks (space/dash/contiguous) still tokenize.
+	for _, s := range []string{
+		"4111-1111-1111-1111",
+		"4111111111111111",
+		"3782 822463 10005",
+		"3056-930902-5904",
+		"5500 0000 0000 0004",
+		"6011 1111 1111 1117",
+	} {
+		res, err := tok.TokenizeText("card " + s + " ok")
+		if err != nil || res.Replaced != 1 {
+			t.Errorf("%q: replaced=%d err=%v", s, res.Replaced, err)
+		}
+		if strings.Contains(res.Text, s) {
+			t.Errorf("%q: card number leaked in %q", s, res.Text)
+		}
+		if !strings.HasPrefix(res.Text, "card ") || !strings.HasSuffix(res.Text, " ok") {
+			t.Errorf("%q: surrounding text altered: %q", s, res.Text)
 		}
 	}
 }

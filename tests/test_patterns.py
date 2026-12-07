@@ -339,6 +339,41 @@ def test_checksum_rules_sit_at_the_end_of_tier_a() -> None:
     assert tier_a[-1].index == 48
 
 
+@pytest.mark.parametrize(
+    "benign",
+    [
+        "Dec  6 01:20 2026-12-06-daemon.log",
+        "LFX Logo - white - 3-1-Sep-2026-12-05-03-45-PM",
+        "github.com/sourcegraph/conc v0.3.1-0.20240717180614-5f936abd7ae8",
+        "monitoring thanos-compact-0 47.4111111111111111",
+        "lines 231 418 456 485 573",
+    ],
+)
+def test_payment_card_rule_ignores_benign_digit_runs(benign: str) -> None:
+    tok = Tokenizer(rules=RULES, salt="s", cache_entries=0)
+    res = tok.tokenize_text(benign)
+    assert res.replaced == 0 and res.text == benign
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        "4111 1111 1111 1111",
+        "4111-1111-1111-1111",
+        "4111111111111111",
+        "3782 822463 10005",
+        "3056-930902-5904",
+        "5500 0000 0000 0004",
+        "6011 1111 1111 1117",
+    ],
+)
+def test_payment_card_rule_tokenizes_major_networks(card: str) -> None:
+    tok = Tokenizer(rules=RULES, salt="s", cache_entries=0)
+    res = tok.tokenize_text(f"card {card} ok")
+    assert res.replaced == 1 and card not in res.text
+    assert res.text.startswith("card ") and res.text.endswith(" ok")
+
+
 def test_load_raw_non_mapping(tmp_path: Path) -> None:
     path = tmp_path / "p.yaml"
     path.write_text("42\n")
