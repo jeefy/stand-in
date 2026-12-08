@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-07
+
+### Fixed
+
+- Patterns: tighten the Luhn payment-card rule (`a47`) to major network IIN ranges in contiguous or standard `4-4-4-4` / `4-6-5` / `4-6-4` groupings with `handling: value_only` and a non-alphanumeric/non-dot left anchor, eliminating false positives on `ls -la` columns, date strings, Go pseudo-versions, floating-point decimals, and space-separated integers while preserving real payment-card detection (`#30`).
+
 ## [0.6.4] - 2026-11-13
 
 ### Fixed
